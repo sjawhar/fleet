@@ -265,6 +265,36 @@ func (e *Error) Error() string {
 	return e.Message
 }
 
+// LicenseRequiredError is returned when a premium-only resource is requested
+// without a premium license. It mirrors the status code and client-error
+// semantics of the equivalent error in server/fleet, for use from bounded
+// contexts that can't import that package.
+type LicenseRequiredError struct {
+	// Cause optionally names the premium feature that was requested. When set
+	// it is included in the message.
+	Cause string
+
+	ErrorWithUUID
+}
+
+// Error implements the error interface.
+func (e *LicenseRequiredError) Error() string {
+	if e.Cause != "" {
+		return e.Cause + " requires Fleet Premium license"
+	}
+	return "Requires Fleet Premium license"
+}
+
+// StatusCode implements kithttp.StatusCoder.
+func (e *LicenseRequiredError) StatusCode() int {
+	return http.StatusPaymentRequired
+}
+
+// IsClientError implements ErrWithIsClientError.
+func (e *LicenseRequiredError) IsClientError() bool {
+	return true
+}
+
 // AuthFailedError is returned when authentication fails.
 type AuthFailedError struct {
 	// internal is the reason that should only be logged internally
